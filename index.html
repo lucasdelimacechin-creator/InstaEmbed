@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>InstaEmbed — Preview de posts do Instagram</title>
+  <meta name="description" content="Cole um link público do Instagram e veja o preview do post. Gere snippet HTML para blogs e sites."/>
+  <meta name="keywords" content="instagram preview, instagram snippet, visualizar post instagram, instaembed"/>
+  <style>
+    body { font-family: Inter, sans-serif; margin:0; background:#f7f9fc; display:flex; justify-content:center; padding:20px;}
+    .card { background:#fff; max-width:720px; width:100%; padding:25px; border-radius:12px; box-shadow:0 8px 25px rgba(0,0,0,0.08);}
+    h1 { font-size:22px; margin-bottom:12px; }
+    input[type="url"] { width:100%; padding:12px; border-radius:8px; border:1px solid #ccc; font-size:15px; margin-bottom:12px;}
+    button { padding:10px 15px; border-radius:8px; border:none; cursor:pointer; font-weight:700; margin-right:8px;}
+    .btn-primary { background:#0b5cff; color:#fff;}
+    .btn-secondary { background:#e6eefc; color:#0b5cff;}
+    .output { margin-top:15px; padding:12px; border-radius:8px; border:1px solid #eef2ff; background:#f8fafc;}
+    .preview-img { max-width:100%; border-radius:8px; margin-top:10px;}
+    textarea.snip { width:100%; height:100px; margin-top:10px; padding:10px; border-radius:8px; border:1px solid #ccc; font-family:monospace;}
+    footer { margin-top:18px; font-size:13px; color:#64748b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>InstaEmbed — Preview de posts do Instagram</h1>
+    <input type="url" id="url" placeholder="Cole o link público do Instagram"/>
+    <div>
+      <button class="btn-primary" id="fetchBtn">Visualizar post</button>
+      <button class="btn-secondary" id="openBtn">Abrir no Instagram</button>
+    </div>
+
+    <div class="output" id="output" style="display:none;"></div>
+
+    <label>Snippet HTML:</label>
+    <textarea class="snip" id="snippet" readonly></textarea>
+
+    <footer>
+      <div>Feito por você — use apenas conteúdo público ou seu. Respeite direitos autorais.</div>
+    </footer>
+
+    <div id="ads" style="margin-top:20px; text-align:center;">
+      <!-- Espaço para monetização -->
+    </div>
+  </div>
+
+<script>
+const fetchBtn = document.getElementById('fetchBtn');
+const openBtn = document.getElementById('openBtn');
+const urlInput = document.getElementById('url');
+const output = document.getElementById('output');
+const snippet = document.getElementById('snippet');
+
+fetchBtn.addEventListener('click', async () => {
+  const url = urlInput.value.trim();
+  if(!url){ alert("Cole uma URL válida"); return; }
+
+  output.style.display='block';
+  output.innerHTML='Carregando...';
+
+  try {
+    const res = await fetch('/api/preview?url=' + encodeURIComponent(url));
+    const data = await res.json();
+    if(data.error){ output.innerHTML='Erro: '+data.error; return; }
+
+    let html = `<strong>${data.title || '— sem título —'}</strong><br>`;
+    if(data.description) html += `<p>${data.description}</p>`;
+    if(data.image) html += `<img class="preview-img" src="${data.image}" alt="Preview do post"/>`;
+
+    html += `<div style="margin-top:10px;"><a href="${data.canonical}" target="_blank"><button class="btn-secondary">Abrir post no Instagram</button></a></div>`;
+
+    output.innerHTML = html;
+
+    snippet.value = `<a href="${data.canonical}" target="_blank"><img src="${data.image||''}" style="max-width:100%"/></a>`;
+  } catch(e){
+    output.innerHTML='Erro ao processar a URL';
+  }
+});
+
+openBtn.addEventListener('click', () => {
+  const url = urlInput.value.trim();
+  if(!url){ alert("Cole uma URL válida"); return; }
+  window.open(url, '_blank','noopener');
+});
+
+urlInput.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter') fetchBtn.click();
+});
+</script>
+</body>
+</html>
